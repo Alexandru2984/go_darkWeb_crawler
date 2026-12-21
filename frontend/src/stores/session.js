@@ -1,5 +1,6 @@
 import { reactive, computed } from "vue";
 import { apiFetch, apiJSON, onSessionLost } from "../lib/api.js";
+import { mayHaveSession } from "../lib/csrf.js";
 
 /**
  * Session state, shared by every view.
@@ -29,6 +30,13 @@ export const isAdmin = computed(() => state.role === "admin");
 export const deletionPending = computed(() => !!state.deletionScheduledFor);
 
 export async function loadSession() {
+  if (!mayHaveSession()) {
+    state.email = "";
+    state.role = "";
+    state.deletionScheduledFor = "";
+    state.checked = true;
+    return false;
+  }
   const { ok, data } = await apiJSON("/api/auth/me");
   if (ok) {
     state.email = data.email || "";

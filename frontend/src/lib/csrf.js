@@ -17,3 +17,14 @@ export const csrfHeaders = (
   const token = readCookie(cookieString, "os_csrf");
   return token ? { "X-CSRF-Token": token } : {};
 };
+
+/**
+ * mayHaveSession reports whether asking the server about a session is worth a
+ * request. The server issues and expires the HttpOnly session cookie together
+ * with this readable one, so without it there is nothing to ask about. Skipping
+ * the call spares every anonymous visitor a guaranteed 401 round trip, which is
+ * seconds over a Tor circuit.
+ */
+export const mayHaveSession = (
+  cookieString = globalThis.document?.cookie || "",
+) => readCookie(cookieString, "os_csrf") !== "";

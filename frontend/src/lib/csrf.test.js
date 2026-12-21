@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { csrfHeaders, readCookie } from "./csrf.js";
+import { csrfHeaders, mayHaveSession, readCookie } from "./csrf.js";
 
 describe("CSRF helpers", () => {
   it("reads and decodes the dedicated cookie", () => {
@@ -13,5 +13,11 @@ describe("CSRF helpers", () => {
     expect(csrfHeaders("POST", "os_csrf=secret")).toEqual({
       "X-CSRF-Token": "secret",
     });
+  });
+
+  it("only expects a session when the paired cookie exists", () => {
+    expect(mayHaveSession("")).toBe(false);
+    expect(mayHaveSession("theme=dark; os_csrf_old=x")).toBe(false);
+    expect(mayHaveSession("theme=dark; os_csrf=abc")).toBe(true);
   });
 });
