@@ -62,9 +62,6 @@ recorded one email attempt, one completed notification and zero failures. The
 operator confirmed receipt. Read-only provider verification is unavailable with
 the send-only SMTP credential; no additional API permission was requested.
 
-The top-level legacy `alertmanager.yml` and its operator-created backup are not
-used by this stack; their local changes are preserved.
-
 ## Verify and diagnose
 
 ```bash
