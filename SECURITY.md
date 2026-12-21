@@ -8,7 +8,8 @@ Report privately via one of:
 
 - GitHub's **"Report a vulnerability"** button under the repository's *Security*
   tab (preferred — creates a private advisory), or
-- email **security@micutu.com**.
+- email **security@micutu.com**, or the operator, Dragne Alexandru Mihai, at
+  **984.alexmihai@gmail.com**.
 
 Include enough detail to reproduce: affected endpoint/component, a proof of
 concept if possible, and the impact you observed. We aim to acknowledge reports

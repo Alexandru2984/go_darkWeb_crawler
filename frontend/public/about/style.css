@@ -267,6 +267,10 @@ details p {
   padding: 24px 0 40px;
   font-size: 0.9rem;
 }
+.site-contact {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
 .notice {
   padding: 16px;
   border: 1px solid #383838;

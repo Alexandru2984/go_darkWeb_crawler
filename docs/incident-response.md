@@ -4,9 +4,9 @@ This runbook is designed for a small/operator-run production service. It must
 be usable while stressed, from a clean admin workstation, without relying on
 the possibly compromised application.
 
-Security contact: `security@micutu.com`
+Security contact: `security@micutu.com`, or the operator at `984.alexmihai@gmail.com`
 
-Primary incident commander: **assign by name before public launch**
+Primary incident commander: Dragne Alexandru Mihai (`984.alexmihai@gmail.com`)
 
 Backup incident commander / legal contact: **assign before public launch**
 

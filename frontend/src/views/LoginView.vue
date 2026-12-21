@@ -132,6 +132,10 @@ onMounted(async () => {
   }
   const { ok, data } = await apiJSON("/api/config");
   if (ok) registrationOpen.value = Boolean(data.registration_open);
+  // The landing page links here with ?mode=register.
+  if (registrationOpen.value && route.query.mode === "register") {
+    mode.value = "register";
+  }
 });
 </script>
 
@@ -196,6 +200,13 @@ onMounted(async () => {
             Six digits from your authenticator, or one of your recovery codes.
           </p>
         </div>
+
+        <p v-if="mode === 'register'" class="hint">
+          We email you a confirmation link, valid for 24 hours. Use Onion Spider
+          only for lawful research: the administrator blocks sites and removes
+          accounts that misuse it. Questions or abuse reports:
+          <a href="mailto:984.alexmihai@gmail.com">984.alexmihai@gmail.com</a>.
+        </p>
 
         <button class="btn btn--block" type="submit" :disabled="busy">
           {{ mode === "login" ? "Sign in" : "Create account" }}

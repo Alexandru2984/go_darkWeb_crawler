@@ -61,6 +61,12 @@
           "browserRequirements": "Requires JavaScript",
           "description": "A private workspace for Tor research: crawl onion services, search stored pages, map links between sites, watch pages for changes and review graph insights.",
           "image": "https://go.micutu.com/about/og-image.jpg",
+          "isAccessibleForFree": true,
+          "provider": {
+            "@type": "Person",
+            "name": "Dragne Alexandru Mihai",
+            "email": "984.alexmihai@gmail.com"
+          },
           "featureList": [
             "Full-text search of crawled pages",
             "Interactive network map and link explorer",
@@ -89,7 +95,15 @@
               "name": "Do I need an account?",
               "acceptedAnswer": {
                 "@type": "Answer",
-                "text": "The research workspace requires a verified account. Account registration is managed by the operator. You can explore this demo without signing in."
+                "text": "The research workspace requires an account. Registration is free: sign up with your email address and confirm it from the link you receive. You can explore this demo without signing in."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "Who runs Onion Spider?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Onion Spider is run by Dragne Alexandru Mihai. For questions, account help or abuse reports, write to 984.alexmihai@gmail.com."
               }
             },
             {
@@ -134,10 +148,10 @@
             connect.
           </p>
           <div class="actions">
-            <a class="button" href="#demo">Explore the demo</a>
-            <a class="button button-secondary" href="/login"
-              >Open your workspace</a
+            <a class="button" href="/login?mode=register"
+              >Create a free account</a
             >
+            <a class="button button-secondary" href="#demo">Explore the demo</a>
           </div>
           <p class="small muted">
             The demo uses fictional records and runs in your browser.
@@ -320,9 +334,18 @@
         <details>
           <summary>Do I need an account?</summary>
           <p>
-            The research workspace requires a verified account. Account
-            registration is managed by the operator. You can explore this demo
+            The research workspace requires an account. Registration is free:
+            <a href="/login?mode=register">sign up</a> with your email address
+            and confirm it from the link you receive. You can explore this demo
             without signing in.
+          </p>
+        </details>
+        <details>
+          <summary>Who runs Onion Spider?</summary>
+          <p>
+            Onion Spider is run by Dragne Alexandru Mihai. For questions, account help or abuse
+            reports, write to
+            <a href="mailto:984.alexmihai@gmail.com">984.alexmihai@gmail.com</a>.
           </p>
         </details>
         <details>
@@ -345,8 +368,12 @@
       </section>
     </main>
     <footer class="wrap site-footer">
-      <a class="brand" href="/about/">Onion Spider</a
-      ><a href="/login">Sign in to your workspace</a>
+      <a class="brand" href="/about/">Onion Spider</a>
+      <p class="site-contact">
+        Run by Dragne Alexandru Mihai ·
+        <a href="mailto:984.alexmihai@gmail.com">984.alexmihai@gmail.com</a>
+      </p>
+      <a href="/login">Sign in to your workspace</a>
     </footer>
   </body>
 </html>
