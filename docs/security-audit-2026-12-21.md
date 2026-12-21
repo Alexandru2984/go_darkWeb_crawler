@@ -6,7 +6,7 @@
 | Base revision | `258eafd` (`origin/main` when the review started) |
 | Result revision | the commits listed under [Changes](#changes), on top of the base |
 | Method | Manual code review; read-only production checks (journal, `BEGIN READ ONLY` queries, nginx config diff); scanners; integration tests against PostgreSQL; headless-browser checks under the production CSP |
-| Deployment | **Not deployed.** Every fix below is committed; production still runs the base revision until the operator deploys |
+| Deployment | Deployed to `go.micutu.com` and the onion vhost on 2026-12-21; see [Deployment record](#deployment-record) |
 
 ## Summary
 
@@ -29,21 +29,21 @@ verified in the repository; production picks it up on deploy.
 
 | # | Severity | Finding | Status |
 | --- | --- | --- | --- |
-| 1 | High | Scraped text was not valid UTF-8 and titles exceeded the production column width, so page saves failed | Fixed `5e077b0`, `3196870` |
-| 2 | Medium | Production schema drifted from the migrations | Fixed `3196870` (migration 13) |
-| 3 | Medium | PDF exports printed accented titles as mojibake; failed exports were sent as truncated files with HTTP 200 | Fixed `6116aa5` |
+| 1 | High | Scraped text was not valid UTF-8 and titles exceeded the production column width, so page saves failed | Fixed `4687e07`, `89f7fbf` |
+| 2 | Medium | Production schema drifted from the migrations | Fixed `89f7fbf` (migration 13) |
+| 3 | Medium | PDF exports printed accented titles as mojibake; failed exports were sent as truncated files with HTTP 200 | Fixed `f2e1e91` |
 | 4 | Medium | `main` is unprotected: force-push and deletion are possible and CI is not required | Fixed: branch protection applied after the push |
-| 5 | Low | CI actions were referenced by mutable major tags, `actions/checkout` persisted the token, jobs had no time limit, and CI ran PostgreSQL 16 against production 18 | Fixed `1648e8f` |
+| 5 | Low | CI actions were referenced by mutable major tags, `actions/checkout` persisted the token, jobs had no time limit, and CI ran PostgreSQL 16 against production 18 | Fixed `e8b5884` |
 | 6 | Low | Private vulnerability reporting was disabled although `SECURITY.md` names it as the preferred channel | Fixed: enabled |
-| 7 | Low | Anonymous page loads always called `/api/auth/me` and logged a 401 | Fixed `03a2693` |
-| 8 | Low | At tablet widths the whole page scrolled sideways by 139 px | Fixed `a000ea4` |
+| 7 | Low | Anonymous page loads always called `/api/auth/me` and logged a 401 | Fixed `a493845` |
+| 8 | Low | At tablet widths the whole page scrolled sideways by 139 px | Fixed `c964f68` |
 | 9 | Low | Known dependency advisories in five open Dependabot PRs, including an npm `semver` ReDoS | Fixed by merging #5, #19, #20, #21, #22 |
-| 10 | Low | The favicon was the Vite template logo; a `public/icons.svg` template sprite shipped unused | Fixed `1189849` |
+| 10 | Low | The favicon was the Vite template logo; a `public/icons.svg` template sprite shipped unused | Fixed `cc7edb9` |
 | 11 | Info | Cloudflare injects a Web Analytics beacon and NEL/Report-To headers | Operator action |
 | 12 | Info | 28 open CodeQL alerts after the post-push scan (26 `go/log-injection`, 1 `go/email-injection`, 1 `go/weak-sensitive-data-hashing`) | False positives, each dismissed with its justification; 0 open |
 | 13 | Info | A copy of the backend secrets file sits in the working tree | Operator decision |
 | 14 | Info | Commits are authored with a hostname-derived e-mail address | Operator action |
-| 15 | Info | Hashed assets were cached for only 4 hours | Fixed `69d96d5` |
+| 15 | Info | Hashed assets were cached for only 4 hours | Fixed `b0007df` |
 
 ### 1. Unstorable scraped text (High)
 
@@ -283,22 +283,22 @@ typing in a field, with modifiers, or while a dialog is open.
 
 The 16 commits after the Dependabot merges, oldest first:
 
-1. `5e077b0` Decode page charsets and keep scraped text storable
-2. `3196870` Reconcile legacy production schema and requeue lost crawls
-3. `6116aa5` Print accented PDF export titles and fail incomplete exports
-4. `03a2693` Skip the session probe for anonymous visitors
-5. `e5b0eb3` Add an insights page with graph health and link-hub charts
-6. `2ee6e01` Explore inbound and outbound links from the crawl record dialog
-7. `09fbd1e` Add scoped personal API keys for scripts and integrations
-8. `a000ea4` Stop table scrollers from widening the page on tablets
-9. `65f095d` Add a command palette and keyboard shortcuts
-10. `1189849` Replace the template favicon with an app icon and add a web manifest
-11. `5d21d0e` Guide new accounts with a getting-started checklist
-12. `6a543d6` Point anonymous visitors at the landing page and enrich its metadata
-13. `69d96d5` Cache fingerprinted assets for a year and 404 missing ones
-14. `1648e8f` Pin CI actions by commit, bound job time and check the public site
-15. `9001732` Load the command palette only after sign-in
-16. `5022d61` Document insights, link explorer, palette and API keys
+1. `4687e07` Decode page charsets and keep scraped text storable
+2. `89f7fbf` Reconcile legacy production schema and requeue lost crawls
+3. `f2e1e91` Print accented PDF export titles and fail incomplete exports
+4. `a493845` Skip the session probe for anonymous visitors
+5. `1ce6328` Add an insights page with graph health and link-hub charts
+6. `9d0519a` Explore inbound and outbound links from the crawl record dialog
+7. `d67e224` Add scoped personal API keys for scripts and integrations
+8. `c964f68` Stop table scrollers from widening the page on tablets
+9. `001dc96` Add a command palette and keyboard shortcuts
+10. `cc7edb9` Replace the template favicon with an app icon and add a web manifest
+11. `a5ff251` Guide new accounts with a getting-started checklist
+12. `ec21f6b` Point anonymous visitors at the landing page and enrich its metadata
+13. `b0007df` Cache fingerprinted assets for a year and 404 missing ones
+14. `e8b5884` Pin CI actions by commit, bound job time and check the public site
+15. `505465c` Load the command palette only after sign-in
+16. `57e63f8` Document insights, link explorer, palette and API keys
 
 ## Deploying
 
@@ -320,12 +320,65 @@ The 16 commits after the Dependabot merges, oldest first:
    - `/assets/*` carries `Cache-Control: max-age=31536000`.
    - The journal shows no new storage failures.
 
+## Deployment record
+
+Deployed on 2026-12-21 between 18:40 and 18:43 EET, following the steps above.
+
+| Step | What happened |
+| --- | --- |
+| Backup | `onion-spider-backup.service` run by hand: local copy written, off-site copy verified |
+| API | Binary built with `CGO_ENABLED=0 -trimpath`, swapped in and the service restarted. The old process drained its workers; the new one applied migrations 13 and 14 (`migrate_complete version=14 dirty=false`) |
+| Frontend | Built beside the live `dist` and swapped in atomically (`mv --exchange -T`), so `dist` was never missing |
+| nginx | Both vhosts copied from `deploy/nginx/`, `nginx -t` passed on the full host config, then `systemctl reload nginx` |
+
+Production schema, checked read-only before and after:
+
+| | Before | After |
+| --- | --- | --- |
+| Migration version | 12 | 14, not dirty |
+| `nodes.title` | `varchar(255)` | `text` |
+| `nodes.search_vector` | generated column | trigger-maintained column; full-text search answers |
+| Duplicate `idx_search_vector` | present | dropped |
+| Pages failed with `storage` | 280 (plus 4 pending) | 0; the 276 requeued pages became due at once |
+| `api_keys` table | absent | present |
+
+Checked on the live site after the reload:
+- Anonymous `/` answers 302 to `/about/`, both on `go.micutu.com` and on the
+  onion vhost. With a session cookie, `/` serves the dashboard.
+- `/assets/*` carries `Cache-Control: max-age=31536000` and keeps the
+  security headers. A missing asset answers 404.
+- `/about/` serves the Open Graph tags and image. `security.txt`,
+  `manifest.json`, `sitemap.xml` and the new favicon are served.
+- Unauthenticated `/api/insights` and `/api/auth/api-keys` answer 401. A
+  well-formed but unknown API key answers `Invalid or expired API key`.
+- `/login` and `/about/` render at 375 and 1366 px with no horizontal
+  overflow and no console error from the application.
+- In the first minutes, 47 pages were crawled and saved, with no storage
+  failure and no warning or error in the journal.
+
+Cloudflare adds an inline script to proxied pages. The CSP blocks it as
+intended and the console reports the block; it does not come from the
+application.
+
+### Rollback
+
+The previous binary, `dist` and vhost files were kept on the host. The
+previous binary embeds migrations only up to 12, and `golang-migrate` refuses
+to start on a database at version 14. Roll back in this order:
+1. Stop `onion-spider.service`.
+2. Undo migration 14 and reset the version:
+   `DROP TABLE api_keys; UPDATE schema_migrations SET version = 12, dirty = false;`
+   Migration 13 stays applied, because its down step is intentionally a
+   no-op: the previous release works with the normalized schema.
+3. Restore the previous binary and start the service.
+4. Restore the previous `dist` and vhosts, run `nginx -t`, then reload nginx.
+
 ## Repository state after the push
 
 - All five Dependabot pull requests (#5, #19–#22) show as merged; none are
   open.
-- CI and CodeQL passed on `a87984a`, the first green CI run on `main` since
-  2026-12-14.
+- CI and CodeQL passed on the pushed head, the first green CI run on `main`
+  since 2026-12-14.
 - Branch protection is on `main`, private vulnerability reporting is
   enabled, and no code-scanning alert is open.
 
