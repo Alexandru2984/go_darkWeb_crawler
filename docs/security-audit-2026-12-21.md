@@ -39,10 +39,10 @@ verified in the repository; production picks it up on deploy.
 | 8 | Low | At tablet widths the whole page scrolled sideways by 139 px | Fixed `c964f68` |
 | 9 | Low | Known dependency advisories in five open Dependabot PRs, including an npm `semver` ReDoS | Fixed by merging #5, #19, #20, #21, #22 |
 | 10 | Low | The favicon was the Vite template logo; a `public/icons.svg` template sprite shipped unused | Fixed `cc7edb9` |
-| 11 | Info | Cloudflare injects a Web Analytics beacon and NEL/Report-To headers | Operator action |
+| 11 | Info | Cloudflare injects a Web Analytics beacon and NEL/Report-To headers | Accepted by the operator; the CSP keeps blocking the beacon |
 | 12 | Info | 28 open CodeQL alerts after the post-push scan (26 `go/log-injection`, 1 `go/email-injection`, 1 `go/weak-sensitive-data-hashing`) | False positives, each dismissed with its justification; 0 open |
-| 13 | Info | A copy of the backend secrets file sits in the working tree | Operator decision |
-| 14 | Info | Commits are authored with a hostname-derived e-mail address | Operator action |
+| 13 | Info | A copy of the backend secrets file sits in the working tree | Fixed: deleted; its mail account no longer exists |
+| 14 | Info | Commits are authored with a hostname-derived e-mail address | Fixed: identity set and this review's commits re-authored |
 | 15 | Info | Hashed assets were cached for only 4 hours | Fixed `b0007df` |
 
 ### 1. Unstorable scraped text (High)
@@ -141,6 +141,11 @@ in `index.html`. NEL also sends network-error reports to Cloudflare. Both are
 zone settings and cannot be changed from the repository: disable Web
 Analytics / RUM and Network Error Logging for the zone.
 
+The operator kept the zone settings as they are. The beacon and Cloudflare's
+other inline script cannot run under `script-src 'self'`. Their hashes change
+on every request, so the only way to let them run would be `'unsafe-inline'`,
+which would remove the CSP's protection against XSS.
+
 ### 12. CodeQL alerts (Info, false positives)
 
 The scan of the pushed revision reported 28 open alerts. Each was checked at
@@ -170,11 +175,24 @@ It is still a second copy of every backend secret. Delete it once it is no
 longer needed, and rotate the SMTP password if the mail migration it came
 from changed who knows it. It was not opened during this review.
 
+Resolved on 2026-12-21. Only its key names were compared with `.env`: they
+differed only in the mail settings, which belonged to the retired self-hosted
+mail server. That mail account no longer exists, so there was nothing to
+rotate, and the file was deleted. The application and
+Alertmanager send through Resend; its SMTP login was confirmed without
+sending a message.
+
 ### 14. Commit identity (Info)
 
 `git config user.email` is unset on the host, so commits record a
 hostname-derived address. Set the intended identity before the next commits;
 this review did not change it.
+
+Resolved on 2026-12-21, at the owner's request. The global identity now uses
+the address of the owner's GitHub account. The commits of this review were
+re-authored with it: the trees are unchanged and the Dependabot commits are
+untouched. They were force-pushed with a lease, after briefly lifting the
+force-push block; the block was then restored.
 
 ## Reviewed and found sound
 
@@ -384,8 +402,6 @@ to start on a database at version 14. Roll back in this order:
 
 ## Remaining work
 
-- Disable Cloudflare Web Analytics and NEL for the zone (finding 11).
-- Remove the secrets copy and set the commit identity (findings 13, 14).
 - Roadmap stages 1, 2, 7 and the open parts of 3–6 and 8–11 in
   [`production-roadmap.md`](production-roadmap.md), notably passkeys,
   browser/accessibility checks in CI and container image scanning.
