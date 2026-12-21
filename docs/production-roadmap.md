@@ -3,14 +3,31 @@
 This is the implementation order, not a promise that every idea belongs in the
 product. Security and privacy gates take precedence over feature count.
 
-## Current plan reviewed on 2026-11-13
+## Current plan reviewed on 2026-12-21
 
 The baseline audit is recorded in
 [the security review](security-audit-2026-11-11.md), with the latest
-[crawl-control follow-up](security-audit-2026-11-13-crawl-jobs.md). Earlier
-delivery notes below describe their original release dates.
+[full review of 2026-12-21](security-audit-2026-12-21.md). Earlier delivery
+notes below describe their original release dates.
 
-### Delivered in the current implementation
+### Delivered on 2026-12-21
+
+- [x] Decode declared page charsets and keep scraped text valid UTF-8 within
+  column limits; reconcile the legacy production schema and requeue the pages
+  that failed to store (migration 13).
+- [x] Print accented PDF titles and fail, rather than truncate, broken exports.
+- [x] Add an Insights page, a link explorer in the crawl-record dialog, a
+  command palette with keyboard shortcuts and a getting-started checklist.
+- [x] Add scoped, expiring personal API keys with a route allowlist, no
+  administrator access, password-confirmed creation and inclusion in export
+  and account deletion (migration 14).
+- [x] Replace the template favicon with an app icon, add a web manifest, send
+  anonymous visitors to the landing page, enrich its metadata and add
+  `security.txt`; cache fingerprinted assets for a year.
+- [x] Pin CI actions by commit, bound job time, match production PostgreSQL
+  and check the public site in CI.
+
+### Delivered earlier
 
 - [x] Add personal queue pause/resume, safe cancellation, run-now and local-time
   scheduling, quota/failure visibility and read-only batch preview with explicit
@@ -86,22 +103,23 @@ delivery notes below describe their original release dates.
 | 1 | Operational recovery and detection | Scraping, project rules, Google Drive backups, isolated restores, local notification testing and operator email delivery are verified. Add independent external detection, replace monitoring images when upstream ships the Go runtime patch, verify external recovery-key custody and exercise full host recovery. Record operator detection and restoration times |
 | 2 | Account hardening | Encrypted TOTP storage/rotation, reauthenticated password changes and recovery-code replacement are deployed. Add passkeys per origin and security-event history; review privilege changes and continue covering replay/concurrent credential updates |
 | 3 | Collections and search | Private collections, bookmarks/review states, note/title/domain/discovery-date filters, user-selected sorting, saved snapshots and filtered change feeds are deployed. Extend language support and configurable result presentation while keeping research terms out of request URLs |
-| 4 | Research workflow | Private bookmarks, note search, tag management, change-feed filters and review states are deployed. Add keyboard review shortcuts, safe multi-select actions and first-use guidance; preserve separate-account ownership for the same URL |
+| 4 | Research workflow | Private bookmarks, note search, tag management, change-feed filters, review states, navigation shortcuts and first-use guidance are deployed. Add keyboard review shortcuts and safe multi-select actions; preserve separate-account ownership for the same URL |
 | 5 | Crawl job management | Personal pause/cancel, scheduling, quota/failure visibility and previewed batch import are deployed with serialized worker claims. Add safe multi-select controls and lease-backed interruption of in-flight requests |
-| 6 | Graph exploration | Add category/status filters, selected-node details, connected-neighbour loading, clustering and an accessible list of the displayed graph. Keep graph data loading bounded |
+| 6 | Graph exploration | Selected-node details and bounded neighbour lists (link explorer) are deployed. Add category/status filters on the map, clustering and an accessible list of the displayed graph. Keep graph data loading bounded |
 | 7 | Optional history | Add explicit opt-in snapshots, bounded retention and a text-diff view. Include snapshots in export, purge and account deletion before enabling the feature |
-| 8 | Exports and automation | Add explicit export scope, row estimates, cancellable export jobs, expiry and encrypted temporary storage. Introduce separate API credentials with narrow scopes, one-time display, expiry and revocation |
-| 9 | Onboarding and mobile | Administrator invitations and pending-account resend are deployed with public registration closed. Add first-use guidance, improve empty states and complete keyboard, screen-reader, Firefox and Safari checks |
-| 10 | CI and release automation | Pin action revisions, add browser and accessibility checks, container runtime smoke tests and image scanning. Verify the pushed workflow and create a reproducible release/rollback path |
-| 11 | Public documentation and SEO | Add public usage/security documentation, validate crawler-visible metadata, improve public-page performance and expand the demo. Keep authenticated records and account pages excluded from indexing |
+| 8 | Exports and automation | Scoped, expiring personal API keys with one-time display and revocation are deployed. Add explicit export scope, row estimates, cancellable export jobs, expiry and encrypted temporary storage |
+| 9 | Onboarding and mobile | Administrator invitations, pending-account resend, a getting-started checklist and an installable manifest are deployed with public registration closed. Complete keyboard, screen-reader, Firefox and Safari checks |
+| 10 | CI and release automation | Action revisions are pinned and the public site is checked in CI. Add browser and accessibility checks, container runtime smoke tests and image scanning; create a reproducible release/rollback path |
+| 11 | Public documentation and SEO | Crawler-visible metadata, structured data, a landing redirect and security.txt are in place and checked in CI. Add public usage/security documentation, improve public-page performance and expand the demo. Keep authenticated records and account pages excluded from indexing |
 
 Each stage should land as a focused, verified commit using the repository owner's
 identity. Features that retain additional data must include export, retention and
 deletion behaviour in the same stage.
 
-The current interface keeps the graph in a separately loaded chunk. The final
-build transfers about 46.4 kB gzip for the shared entry chunk and about 154.5 kB
-gzip for the graph chunk. Those figures provide a baseline for further UI work.
+The current interface keeps the graph in a separately loaded chunk, and the
+command palette loads only after sign-in. The build of 2026-12-21 transfers
+about 47.0 kB gzip for the shared entry chunk and about 154.8 kB gzip for the
+graph chunk. Those figures provide a baseline for further UI work.
 
 ## Product north star
 

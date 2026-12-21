@@ -91,6 +91,18 @@ The full REST API is documented as an OpenAPI 3.0 spec at
 auth scheme and error codes. Paste it into any Swagger/Redoc viewer to browse
 it interactively.
 
+Scripts can use a **personal API key** instead of a session. Create one on the
+Account security page (current password required; shown once, stored only as
+a SHA-256 hash). A key has a `read` or `crawl` scope, a 7–365 day expiry, never
+carries administrator access, and stops working when its owner changes their
+password or two-factor settings or signs out everywhere:
+
+```bash
+curl -H "Authorization: Bearer osk_…" https://go.micutu.com/api/insights
+curl -H "Authorization: Bearer osk_…" -H 'Content-Type: application/json' \
+  -d '{"url":"http://<56-character-v3-address>.onion/"}' https://go.micutu.com/api/crawl
+```
+
 Security and production planning:
 
 - [`docs/security-threat-model.md`](docs/security-threat-model.md)
@@ -106,8 +118,10 @@ The dashboard is a routed Vue 3 application, mobile-first from 320 px:
   now lives in a chunk loaded only when a signed-in user opens the network map,
   which took the login route from ~187 kB gzip to ~43 kB — the difference is
   felt most over Tor.
-- **The dense table becomes cards below 900 px** rather than scrolling sideways
-  or dropping columns; every row keeps its category, status and response code.
+- **The dense table becomes cards when it would not fit** (below about
+  1150 px of list width, two columns of cards on tablets) rather than scrolling
+  sideways or dropping columns; every row keeps its category, status and
+  response code.
 - **Controls are built to a 44 px touch target**, inputs stay at 16 px so iOS
   does not zoom the page on focus, and the navigation collapses into a drawer.
 - **Accessibility:** landmarks, a skip link, real labels bound to every field,
@@ -121,6 +135,21 @@ The dashboard is a routed Vue 3 application, mobile-first from 320 px:
 - **Recovery-code replacement** with password and fresh authenticator proof,
   stronger random codes, one-time display and atomic invalidation of old codes
   and signed-in devices.
+- **Insights** chart the account's graph from one read-only snapshot:
+  discoveries per day, crawl status, response classes, freshness, server
+  software, failure reasons, categories and the most-linked sites. Every chart
+  has a text or table equivalent and keyboard access.
+- **Link explorer** in the crawl-record dialog lists the pages linking to a
+  record and the pages it links to, and steps between them without putting an
+  address in the URL or browser history.
+- **Command palette** (`Ctrl`/`⌘`+`K`, or the search button in the header) jumps
+  to any page, searches the graph, or opens and queues a pasted onion address.
+  `g` then a letter opens a page (`g d` dashboard, `g i` insights, `g q` queue),
+  `/` focuses search and `?` opens the palette.
+- **Getting-started checklist** for new accounts, driven by real account
+  state (first crawl, two-factor, a watch, a saved search).
+- **Installable** through a web manifest with app icons. There is deliberately
+  no service worker: nothing from the graph is cached for offline use.
 
 ## 🚀 Tech Stack
 
