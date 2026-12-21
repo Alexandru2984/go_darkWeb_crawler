@@ -54,6 +54,15 @@ components:
         Unsafe methods additionally require the X-CSRF-Token header (see the
         API description).
   schemas:
+    NodeLinkList:
+      type: array
+      maxItems: 50
+      items:
+        type: object
+        properties:
+          url: { type: string }
+          title: { type: string, description: Empty when the neighbour was never crawled by this account }
+          status: { type: string, description: Crawl status, empty when the neighbour is not in the caller's graph }
     InsightCounts:
       type: array
       items:
@@ -626,6 +635,40 @@ paths:
         '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/NodeDetail' } } } }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '404': { description: Not found }
+
+  /api/node/links:
+    post:
+      summary: Neighbours of one page in the caller's link graph
+      description: |
+        The address travels in the body so it never reaches a request line.
+        A page outside the caller's graph answers 404 whether or not another
+        account crawled it. Each list stops at 50 entries; totals count all.
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [url]
+              additionalProperties: false
+              properties: { url: { type: string, maxLength: 2048 } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  inbound: { $ref: '#/components/schemas/NodeLinkList' }
+                  outbound: { $ref: '#/components/schemas/NodeLinkList' }
+                  inbound_total: { type: integer }
+                  outbound_total: { type: integer }
+        '400': { description: Not a valid v3 onion URL }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { description: Page is not in the caller's graph }
+        '429': { description: Rate limit exceeded }
 
   /api/edges:
     get:

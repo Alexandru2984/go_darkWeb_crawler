@@ -121,3 +121,39 @@ func writeNodePage(w http.ResponseWriter, nodes []database.Node, limit int) {
 	}
 	json.NewEncoder(w).Encode(nodes)
 }
+
+// handleNodeLinks returns a page's neighbours in the link graph. The address
+// travels in the body, like every other per-site lookup, so it never reaches a
+// request line, browser history or a proxy log. A page outside the caller's
+// graph answers 404 whether or not someone else crawled it.
+func (d *deps) handleNodeLinks(w http.ResponseWriter, r *http.Request) {
+	if !d.searchLim.Allow(RequestKey(r)) {
+		WriteJSONError(w, http.StatusTooManyRequests, "Too many requests. Please wait a minute.")
+		return
+	}
+	var req struct {
+		URL string `json:"url"`
+	}
+	if !decodeJSONBody(w, r, 2300, &req) {
+		return
+	}
+	nodeURL := NormalizeOnionURL(req.URL)
+	if nodeURL == "" {
+		WriteJSONError(w, http.StatusBadRequest, "A valid onion URL is required")
+		return
+	}
+	links, err := d.cfg.DB.GetNodeLinks(r.Context(), nodeURL, GetUserID(r), HasAdminAccess(r))
+	if err != nil {
+		if r.Context().Err() != nil {
+			return
+		}
+		slog.ErrorContext(r.Context(), "get_node_links_failed", "err", err)
+		WriteJSONError(w, http.StatusInternalServerError, "Internal error")
+		return
+	}
+	if links == nil {
+		WriteJSONError(w, http.StatusNotFound, "Node not found")
+		return
+	}
+	writeNoStoreJSON(w, http.StatusOK, links)
+}

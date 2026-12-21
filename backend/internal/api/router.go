@@ -150,6 +150,7 @@ func New(cfg Config) http.Handler {
 
 		r.Get("/api/nodes", d.handleNodes)
 		r.Post("/api/node", d.handleNode)
+		r.Post("/api/node/links", d.handleNodeLinks)
 		r.Get("/api/edges", d.handleEdges)
 		r.Post("/api/search", d.handleSearch)
 		r.Post("/api/browse", d.handleBrowse)

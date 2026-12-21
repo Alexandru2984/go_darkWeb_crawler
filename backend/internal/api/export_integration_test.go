@@ -5,6 +5,7 @@ import (
 	"compress/zlib"
 	"io"
 	"net/http"
+	"strings"
 	"testing"
 )
 
@@ -59,5 +60,26 @@ func TestExportPDFTranslatesUnicodeTitles(t *testing.T) {
 	}
 	if bytes.Contains(text, []byte("Caf\xc3\xa9")) {
 		t.Fatal("title was written as raw UTF-8 bytes")
+	}
+}
+
+func TestNodeLinksHideOtherTenants(t *testing.T) {
+	h, db := newAPI(t)
+	ownerID, ownerToken := mkUser(t, db, "links-api-owner@test.invalid", "user")
+	_, otherToken := mkUser(t, db, "links-api-other@test.invalid", "user")
+	url := "http://" + apiTestOnionHost + "/"
+	if _, err := db.Conn.Exec(`INSERT INTO nodes (url, host, processing_status, user_id) VALUES ($1, $2, 'completed', $3)`,
+		url, apiTestOnionHost, ownerID); err != nil {
+		t.Fatal(err)
+	}
+	body := `{"url":"` + url + `"}`
+	if rr := doWithBody(t, h, http.MethodPost, "/api/node/links", ownerToken, strings.NewReader(body)); rr.Code != http.StatusOK {
+		t.Fatalf("owner = %d: %s", rr.Code, rr.Body.String())
+	}
+	if rr := doWithBody(t, h, http.MethodPost, "/api/node/links", otherToken, strings.NewReader(body)); rr.Code != http.StatusNotFound {
+		t.Fatalf("other tenant = %d, want 404", rr.Code)
+	}
+	if rr := doWithBody(t, h, http.MethodPost, "/api/node/links", ownerToken, strings.NewReader(`{"url":"http://example.com/"}`)); rr.Code != http.StatusBadRequest {
+		t.Fatalf("clearnet URL = %d, want 400", rr.Code)
 	}
 }

@@ -7,9 +7,17 @@ const props = defineProps({ url: { type: String, default: "" } });
 const emit = defineEmits(["close"]);
 const dialog = ref(null);
 const node = ref(null);
+const links = ref(null);
 const loading = ref(false);
 const error = ref("");
+const linksError = ref("");
 const notice = ref("");
+const linkView = ref("outbound");
+/** The record on screen. Starts at the url prop and follows the link explorer. */
+const current = ref("");
+/** Records visited through the explorer, for the Back button. Kept in memory
+ *  only: onion addresses never go into the page URL or browser history. */
+const trail = ref([]);
 let request;
 
 const metadata = computed(() => {
@@ -19,6 +27,16 @@ const metadata = computed(() => {
     return {};
   }
 });
+const shownLinks = computed(() =>
+  linkView.value === "inbound"
+    ? links.value?.inbound || []
+    : links.value?.outbound || [],
+);
+const shownTotal = computed(() =>
+  linkView.value === "inbound"
+    ? links.value?.inbound_total || 0
+    : links.value?.outbound_total || 0,
+);
 
 const close = () => emit("close");
 
@@ -27,14 +45,23 @@ async function load(url) {
   request = controller;
   loading.value = true;
   try {
-    const { ok, data } = await apiJSON("/api/node", {
-      method: "POST",
-      json: { url },
-      signal: controller.signal,
-    });
+    const [record, neighbours] = await Promise.all([
+      apiJSON("/api/node", {
+        method: "POST",
+        json: { url },
+        signal: controller.signal,
+      }),
+      apiJSON("/api/node/links", {
+        method: "POST",
+        json: { url },
+        signal: controller.signal,
+      }),
+    ]);
     if (request !== controller) return;
-    if (ok) node.value = data;
-    else error.value = data.error || "Could not load the crawl record.";
+    if (record.ok) node.value = record.data;
+    else error.value = record.data.error || "Could not load the crawl record.";
+    if (neighbours.ok) links.value = neighbours.data;
+    else linksError.value = neighbours.data.error || "Links are unavailable.";
   } catch (err) {
     if (err.name !== "AbortError" && request === controller) {
       error.value = "Could not reach the server.";
@@ -44,9 +71,31 @@ async function load(url) {
   }
 }
 
+function show(url) {
+  request?.abort();
+  request = null;
+  node.value = null;
+  links.value = null;
+  error.value = "";
+  linksError.value = "";
+  notice.value = "";
+  current.value = url;
+  load(url);
+  dialog.value?.querySelector(".inspector-header h2")?.focus();
+}
+
+function explore(url) {
+  trail.value.push(current.value);
+  show(url);
+}
+
+function back() {
+  if (trail.value.length) show(trail.value.pop());
+}
+
 async function copyAddress() {
   try {
-    await navigator.clipboard.writeText(props.url);
+    await navigator.clipboard.writeText(current.value);
     notice.value = "Address copied.";
   } catch {
     notice.value = "Select the address above and copy it.";
@@ -58,17 +107,17 @@ watch(
   async (url) => {
     request?.abort();
     request = null;
-    node.value = null;
-    error.value = "";
-    notice.value = "";
+    trail.value = [];
+    linkView.value = "outbound";
     if (!url) {
+      current.value = "";
       dialog.value?.close();
       return;
     }
     await nextTick();
     if (props.url !== url) return;
     if (!dialog.value?.open) dialog.value?.showModal();
-    load(url);
+    show(url);
   },
   { immediate: true },
 );
@@ -85,10 +134,22 @@ onUnmounted(() => request?.abort());
     @cancel="close"
   >
     <header class="inspector-header">
-      <h2 id="record-title">Crawl record</h2>
-      <button class="btn btn--ghost" type="button" @click="close">Close</button>
+      <h2 id="record-title" tabindex="-1">Crawl record</h2>
+      <div class="inspector-actions">
+        <button
+          v-if="trail.length"
+          class="btn btn--ghost"
+          type="button"
+          @click="back"
+        >
+          ← Back
+        </button>
+        <button class="btn btn--ghost" type="button" @click="close">
+          Close
+        </button>
+      </div>
     </header>
-    <p class="address mono">{{ url }}</p>
+    <p class="address mono">{{ current }}</p>
     <button
       class="btn btn--secondary btn--sm"
       type="button"
@@ -145,6 +206,62 @@ onUnmounted(() => request?.abort());
         <summary>Content fingerprint</summary>
         <code class="fingerprint">{{ node.content_hash }}</code>
       </details>
+
+      <section class="links" aria-labelledby="links-title">
+        <h3 id="links-title" class="links__title">Link explorer</h3>
+        <p v-if="linksError" class="muted">{{ linksError }}</p>
+        <template v-else-if="links">
+          <div class="links__tabs" role="group" aria-label="Link direction">
+            <button
+              type="button"
+              class="links__tab"
+              :aria-pressed="linkView === 'outbound'"
+              @click="linkView = 'outbound'"
+            >
+              Links to
+              <span class="links__count">{{ links.outbound_total }}</span>
+            </button>
+            <button
+              type="button"
+              class="links__tab"
+              :aria-pressed="linkView === 'inbound'"
+              @click="linkView = 'inbound'"
+            >
+              Linked from
+              <span class="links__count">{{ links.inbound_total }}</span>
+            </button>
+          </div>
+          <p v-if="!shownLinks.length" class="muted links__empty">
+            {{
+              linkView === "inbound"
+                ? "No crawled page links here yet."
+                : "This page links to no other onion page."
+            }}
+          </p>
+          <ul v-else class="links__list">
+            <li v-for="link in shownLinks" :key="link.url">
+              <button
+                v-if="link.status"
+                type="button"
+                class="links__item"
+                @click="explore(link.url)"
+              >
+                <span class="links__name">{{ link.title || link.url }}</span>
+                <span class="links__meta mono"
+                  >{{ link.status }} · {{ link.url }}</span
+                >
+              </button>
+              <span v-else class="links__item links__item--static">
+                <span class="links__name">{{ link.url }}</span>
+                <span class="links__meta">Not in your graph</span>
+              </span>
+            </li>
+          </ul>
+          <p v-if="shownTotal > shownLinks.length" class="muted links__more">
+            Showing {{ shownLinks.length }} of {{ shownTotal }}.
+          </p>
+        </template>
+      </section>
     </template>
   </dialog>
 </template>
@@ -174,6 +291,100 @@ onUnmounted(() => request?.abort());
 
 .inspector-header h2 {
   font-size: 1.25rem;
+  outline: none;
+}
+.inspector-actions {
+  display: flex;
+  gap: var(--s-2);
+}
+
+.links {
+  margin-top: var(--s-3);
+  padding-top: var(--s-4);
+  border-top: 1px solid var(--border);
+}
+.inspector .links__title {
+  margin: 0 0 var(--s-3);
+  font-size: 1rem;
+}
+.links__tabs {
+  display: inline-flex;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+}
+.links__tab {
+  min-height: 36px;
+  padding: 0 var(--s-3);
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-dim);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.links__tab[aria-pressed="true"] {
+  background: var(--surface-3);
+  color: var(--text);
+}
+.links__count {
+  margin-left: 4px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-faint);
+}
+.links__empty,
+.links__more {
+  margin: var(--s-3) 0 0;
+  font-size: 0.88rem;
+}
+.links__list {
+  list-style: none;
+  margin: var(--s-3) 0 0;
+  padding: 0;
+  max-height: 320px;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+.links__list li + li {
+  border-top: 1px solid var(--border);
+}
+.links__item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  min-height: var(--tap);
+  padding: var(--s-2) var(--s-3);
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+button.links__item:hover {
+  background: var(--surface-2);
+}
+.links__item--static {
+  cursor: default;
+}
+.links__name {
+  font-size: 0.9rem;
+  color: var(--link);
+  overflow-wrap: anywhere;
+}
+.links__item--static .links__name {
+  color: var(--text-dim);
+}
+.links__meta {
+  font-size: 0.72rem;
+  color: var(--text-faint);
+  overflow-wrap: anywhere;
 }
 
 .address,
