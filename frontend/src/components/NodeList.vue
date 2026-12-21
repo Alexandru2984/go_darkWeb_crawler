@@ -192,6 +192,7 @@ const statusClass = (status) => `pill--${(status || "").replace("_", "-")}`;
 /* ── Mobile: cards ──────────────────────────────────────────────────────── */
 .cards {
   display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr));
   gap: var(--s-3);
 }
 .tablewrap {
@@ -298,7 +299,9 @@ const statusClass = (status) => `pill--${(status || "").replace("_", "-")}`;
 }
 
 /* ── Desktop: table ─────────────────────────────────────────────────────── */
-@container (min-width: 900px) {
+/* The table needs about 1150px for all seven columns; below that, two
+   columns of cards read better than a table scrolled sideways. */
+@container (min-width: 1150px) {
   .cards {
     display: none;
   }

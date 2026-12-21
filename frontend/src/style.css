@@ -116,7 +116,11 @@ a:hover {
 
 /* Wide content must scroll within its own box so the page body never gains a
  * horizontal scrollbar. */
+/* position: relative makes the scroller the containing block of absolutely
+   positioned descendants (.sr-only labels in the last column). Without it
+   they escape the clip and widen the whole page. */
 .table-responsive {
+  position: relative;
   width: 100%;
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
