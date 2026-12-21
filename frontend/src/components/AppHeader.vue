@@ -4,6 +4,11 @@ import { useRouter } from "vue-router";
 import { session, isLoggedIn, isAdmin, signOut } from "../stores/session.js";
 import { unseenChanges } from "../stores/changes.js";
 import StatusBar from "./StatusBar.vue";
+import { paletteOpen } from "../stores/palette.js";
+
+const modKey = /Mac|iPhone|iPad/.test(globalThis.navigator?.platform || "")
+  ? "⌘"
+  : "Ctrl";
 
 const props = defineProps({ open: { type: Boolean, default: false } });
 const emit = defineEmits(["update:open"]);
@@ -42,6 +47,35 @@ const handleSignOut = async () => {
           <span class="brand__tag">Deep web explorer</span>
         </span>
       </RouterLink>
+
+      <button
+        v-if="isLoggedIn"
+        class="palette-toggle"
+        type="button"
+        aria-keyshortcuts="Control+K Meta+K"
+        @click="paletteOpen = true"
+      >
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+          <circle
+            cx="11"
+            cy="11"
+            r="6.5"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+          />
+          <path
+            d="m16 16 4.5 4.5"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+          />
+        </svg>
+        <span class="sr-only">Open the command palette</span>
+        <kbd class="palette-toggle__hint" aria-hidden="true"
+          >{{ modKey }} K</kbd
+        >
+      </button>
 
       <!-- The drawer toggle is only meaningful on small screens, where the nav
            collapses. aria-expanded/aria-controls keep it announced correctly. -->
@@ -154,6 +188,34 @@ const handleSignOut = async () => {
   text-transform: uppercase;
   letter-spacing: 0.16em;
   font-weight: 600;
+}
+
+.palette-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s-2);
+  min-width: var(--tap);
+  height: var(--tap);
+  padding: 0 var(--s-3);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  color: var(--text-dim);
+  cursor: pointer;
+}
+.palette-toggle:hover {
+  color: var(--text);
+}
+.palette-toggle__hint {
+  display: none;
+  font: 600 0.7rem/1 var(--mono);
+  color: var(--text-faint);
+}
+@media (min-width: 720px) {
+  .palette-toggle__hint {
+    display: inline;
+  }
 }
 
 .drawer-toggle {
@@ -278,6 +340,20 @@ const handleSignOut = async () => {
   .nav__signout {
     align-self: auto;
     margin: 0;
+  }
+}
+
+/* Nine links, the account and Sign out only share one row from about 1440px;
+   below that, tighten the links rather than wrap Sign out onto a third row. */
+@media (min-width: 1200px) and (max-width: 1439px) {
+  .nav {
+    gap: var(--s-1);
+  }
+  .nav__link {
+    padding: 0 var(--s-2);
+  }
+  .nav__user {
+    max-width: 150px;
   }
 }
 </style>

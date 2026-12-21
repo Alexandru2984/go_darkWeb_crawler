@@ -2,6 +2,7 @@
 import { ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import AppHeader from "./components/AppHeader.vue";
+import CommandPalette from "./components/CommandPalette.vue";
 import { session, deletionPending, isLoggedIn } from "./stores/session.js";
 import { refreshUnseenChanges, setUnseenChanges } from "./stores/changes.js";
 
@@ -46,6 +47,7 @@ watch(
   <a class="skip-link" href="#main">Skip to content</a>
 
   <AppHeader v-if="!route.meta.public" v-model:open="navOpen" />
+  <CommandPalette v-if="isLoggedIn" />
 
   <!-- A pending deletion follows the user across every screen. Showing it only
        on the Privacy page would mean the person most likely to need it — one
