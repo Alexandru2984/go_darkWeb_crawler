@@ -1,10 +1,16 @@
 <script setup>
-import { ref, watch } from "vue";
+import { defineAsyncComponent, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import AppHeader from "./components/AppHeader.vue";
-import CommandPalette from "./components/CommandPalette.vue";
+
 import { session, deletionPending, isLoggedIn } from "./stores/session.js";
 import { refreshUnseenChanges, setUnseenChanges } from "./stores/changes.js";
+
+// Loaded after sign-in only: the sign-in page, often reached over Tor, does
+// not pay for the palette or the record dialog it can open.
+const CommandPalette = defineAsyncComponent(
+  () => import("./components/CommandPalette.vue"),
+);
 
 const route = useRoute();
 const router = useRouter();

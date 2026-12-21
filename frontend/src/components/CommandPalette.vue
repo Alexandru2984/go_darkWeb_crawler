@@ -1,5 +1,13 @@
 <script setup>
-import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
+import {
+  computed,
+  defineAsyncComponent,
+  nextTick,
+  onMounted,
+  onUnmounted,
+  ref,
+  watch,
+} from "vue";
 import { useRouter } from "vue-router";
 import {
   buildCommands,
@@ -8,7 +16,8 @@ import {
 } from "../lib/palette.js";
 import { isAdmin } from "../stores/session.js";
 import { paletteOpen } from "../stores/palette.js";
-import NodeInspector from "./NodeInspector.vue";
+
+const NodeInspector = defineAsyncComponent(() => import("./NodeInspector.vue"));
 
 const router = useRouter();
 const dialog = ref(null);
@@ -218,7 +227,7 @@ onUnmounted(() => {
       </p>
     </div>
   </dialog>
-  <NodeInspector :url="inspecting" @close="inspecting = ''" />
+  <NodeInspector v-if="inspecting" :url="inspecting" @close="inspecting = ''" />
 </template>
 
 <style scoped>
