@@ -32,15 +32,15 @@ verified in the repository; production picks it up on deploy.
 | 1 | High | Scraped text was not valid UTF-8 and titles exceeded the production column width, so page saves failed | Fixed `5e077b0`, `3196870` |
 | 2 | Medium | Production schema drifted from the migrations | Fixed `3196870` (migration 13) |
 | 3 | Medium | PDF exports printed accented titles as mojibake; failed exports were sent as truncated files with HTTP 200 | Fixed `6116aa5` |
-| 4 | Medium | `main` is unprotected: force-push and deletion are possible and CI is not required | Applied after push (see [Repository settings](#repository-settings)) |
+| 4 | Medium | `main` is unprotected: force-push and deletion are possible and CI is not required | Fixed: branch protection applied after the push |
 | 5 | Low | CI actions were referenced by mutable major tags, `actions/checkout` persisted the token, jobs had no time limit, and CI ran PostgreSQL 16 against production 18 | Fixed `1648e8f` |
-| 6 | Low | Private vulnerability reporting was disabled although `SECURITY.md` names it as the preferred channel | Enabled after push |
+| 6 | Low | Private vulnerability reporting was disabled although `SECURITY.md` names it as the preferred channel | Fixed: enabled |
 | 7 | Low | Anonymous page loads always called `/api/auth/me` and logged a 401 | Fixed `03a2693` |
 | 8 | Low | At tablet widths the whole page scrolled sideways by 139 px | Fixed `a000ea4` |
 | 9 | Low | Known dependency advisories in five open Dependabot PRs, including an npm `semver` ReDoS | Fixed by merging #5, #19, #20, #21, #22 |
 | 10 | Low | The favicon was the Vite template logo; a `public/icons.svg` template sprite shipped unused | Fixed `1189849` |
 | 11 | Info | Cloudflare injects a Web Analytics beacon and NEL/Report-To headers | Operator action |
-| 12 | Info | 28 open CodeQL alerts (27 `go/log-injection`, 1 `go/email-injection`) | False positives, dismissed with justification after the post-push scan |
+| 12 | Info | 28 open CodeQL alerts after the post-push scan (26 `go/log-injection`, 1 `go/email-injection`, 1 `go/weak-sensitive-data-hashing`) | False positives, each dismissed with its justification; 0 open |
 | 13 | Info | A copy of the backend secrets file sits in the working tree | Operator decision |
 | 14 | Info | Commits are authored with a hostname-derived e-mail address | Operator action |
 | 15 | Info | Hashed assets were cached for only 4 hours | Fixed `69d96d5` |
@@ -112,11 +112,17 @@ It failed before the fix.
 ### 4. Unprotected default branch (Medium)
 
 `main` had no branch protection or ruleset, so any token with write access
-could force-push or delete it, and merges did not need passing CI. The
-recommended protection is applied once this work is pushed:
-- required status checks;
-- no force pushes or deletions;
-- administrators not enforced, so the owner can still recover.
+could force-push or delete it, and merges did not need passing CI. After the
+push, and after CI and CodeQL passed on it, `main` got this protection:
+- all 13 CI and CodeQL checks required, without requiring branches to be up
+  to date;
+- force pushes and deletion blocked;
+- administrators not enforced, so the owner can still push a fix or recover.
+
+Two required checks carry a toolchain version in their names: `Backend (Go
+1.26.12)` and `Frontend (Node 22/24)`. When the CI matrix changes, update the
+required checks in the same change, or pull requests wait on a check that no
+longer runs.
 
 ### 5. CI supply chain (Low)
 
@@ -137,16 +143,23 @@ Analytics / RUM and Network Error Logging for the zone.
 
 ### 12. CodeQL alerts (Info, false positives)
 
+The scan of the pushed revision reported 28 open alerts. Each was checked at
+its current line and dismissed as a false positive, with the reason below in
+the dismissal comment. No alert is open.
+
 - **`go/log-injection`.** Every flagged sink is a structured `slog` call.
   - Production logs through `slog.JSONHandler`, the default when
     `LOG_FORMAT` is unset, as on the host. It escapes control characters, so
     a value cannot forge a record.
   - The privacy filter additionally replaces `email`, `ip`, `url`, `domain`,
     `to` and query attributes with keyed references.
-  - Several alert locations are stale and will move or close on the next scan.
 - **`go/email-injection`.** The recipient is rejected if it contains
   CR, LF or NUL and is parsed with `net/mail`. The subject has CR/LF removed.
   The body is a server-side template with normalized line endings.
+- **`go/weak-sensitive-data-hashing`** (new, `hashAPIKey`). The input is a
+  256-bit random API key, not a password. There is no dictionary to
+  brute-force, and a slow KDF would add an Argon2 computation to every API
+  request. SHA-256 is the usual choice for high-entropy tokens.
 
 ### 13. Secrets copy in the working tree (Info)
 
@@ -306,6 +319,15 @@ The 16 commits after the Dependabot merges, oldest first:
      gets the dashboard.
    - `/assets/*` carries `Cache-Control: max-age=31536000`.
    - The journal shows no new storage failures.
+
+## Repository state after the push
+
+- All five Dependabot pull requests (#5, #19–#22) show as merged; none are
+  open.
+- CI and CodeQL passed on `a87984a`, the first green CI run on `main` since
+  2026-12-14.
+- Branch protection is on `main`, private vulnerability reporting is
+  enabled, and no code-scanning alert is open.
 
 ## Remaining work
 
