@@ -18,7 +18,100 @@
       content="Search records, organize private notes and follow changes in one workspace."
     />
     <meta property="og:url" content="https://go.micutu.com/about/" />
+    <meta property="og:site_name" content="Onion Spider" />
+    <meta property="og:locale" content="en_US" />
+    <meta
+      property="og:image"
+      content="https://go.micutu.com/about/og-image.jpg"
+    />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="Onion Spider: a private workspace for Tor research"
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta
+      name="twitter:title"
+      content="Onion Spider — Tor research workspace"
+    />
+    <meta
+      name="twitter:description"
+      content="Search records, map links, follow changes and review insights in one private workspace."
+    />
+    <meta
+      name="twitter:image"
+      content="https://go.micutu.com/about/og-image.jpg"
+    />
+    <meta name="theme-color" content="#0a0a0a" />
+    <meta name="color-scheme" content="dark" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <!-- Structured data is a non-executable data block, so the page's
+         script-src 'self' policy does not apply to it. -->
+    <script type="application/ld+json">
+      [
+        {
+          "@context": "https://schema.org",
+          "@type": "WebApplication",
+          "name": "Onion Spider",
+          "url": "https://go.micutu.com/about/",
+          "applicationCategory": "SecurityApplication",
+          "operatingSystem": "Any (web browser)",
+          "browserRequirements": "Requires JavaScript",
+          "description": "A private workspace for Tor research: crawl onion services, search stored pages, map links between sites, watch pages for changes and review graph insights.",
+          "image": "https://go.micutu.com/about/og-image.jpg",
+          "featureList": [
+            "Full-text search of crawled pages",
+            "Interactive network map and link explorer",
+            "Private notes, tags, collections and bookmarks",
+            "Change watching with an in-app feed",
+            "Graph insights and crawl health charts",
+            "Personal API keys with read or crawl scope",
+            "Two-factor authentication and per-device sign-out",
+            "Data export, retention controls and account deletion"
+          ]
+        },
+        {
+          "@context": "https://schema.org",
+          "@type": "FAQPage",
+          "mainEntity": [
+            {
+              "@type": "Question",
+              "name": "Does the demo visit any sites?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "All sample records are fictional. Searching and watching them changes only the demo in this tab. Reloading resets the demo."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "Do I need an account?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "The research workspace requires a verified account. Account registration is managed by the operator. You can explore this demo without signing in."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "What information does the service hold?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "The workspace stores account information and your crawl records. You can choose whether new crawls retain page text, review retention settings and download your account data. The clearnet domain uses Cloudflare to process HTTPS connections."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "Can I use it from scripts?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Yes. Create a personal API key on the Account security page. A key is limited to reading your own graph, or to reading and queueing crawls, and it expires on the date you choose."
+              }
+            }
+          ]
+        }
+      ]
+    </script>
     <link rel="stylesheet" href="/about/style.css" />
     <script src="/about/demo.js" defer></script>
   </head>
@@ -191,6 +284,27 @@
               layout that works on phones and larger screens.
             </p>
           </article>
+          <article>
+            <h3>Measure your graph</h3>
+            <p>
+              Insights chart discoveries per day, crawl health, response
+              classes, server software and the sites other sites link to most.
+            </p>
+          </article>
+          <article>
+            <h3>Follow the links</h3>
+            <p>
+              From any record, step through the pages that link to it and the
+              pages it links to, without leaving the record view.
+            </p>
+          </article>
+          <article>
+            <h3>Automate safely</h3>
+            <p>
+              Personal API keys let scripts read your graph or queue crawls.
+              Each key has a scope and an expiry and can be revoked at any time.
+            </p>
+          </article>
         </div>
       </section>
 
@@ -218,6 +332,14 @@
             can choose whether new crawls retain page text, review retention
             settings and download your account data. The clearnet domain uses
             Cloudflare to process HTTPS connections.
+          </p>
+        </details>
+        <details>
+          <summary>Can I use it from scripts?</summary>
+          <p>
+            Yes. Create a personal API key on the Account security page. A key
+            is limited to reading your own graph, or to reading and queueing
+            crawls, and it expires on the date you choose.
           </p>
         </details>
       </section>

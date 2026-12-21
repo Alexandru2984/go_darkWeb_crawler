@@ -1,0 +1,7 @@
+# Same channels as SECURITY.md in the source repository.
+Contact: https://github.com/Alexandru2984/go_darkWeb_crawler/security/advisories/new
+Contact: mailto:security@micutu.com
+Expires: 2027-12-21T00:00:00.000Z
+Preferred-Languages: en, ro
+Canonical: https://go.micutu.com/.well-known/security.txt
+Policy: https://github.com/Alexandru2984/go_darkWeb_crawler/blob/main/SECURITY.md

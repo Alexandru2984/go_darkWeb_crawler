@@ -22,6 +22,19 @@ is `/etc/nginx/sites-enabled/onion_spider`.
   clients behind it would all collapse into one rate-limit bucket. Never
   `cp` this one outward; diff it instead.
 
+## Landing page and indexing
+
+`location = /` sends visitors without an `os_session` cookie (search engines
+included) to the public landing page at `/about/` with a 302. The dashboard
+shell is `noindex` and would only show them a sign-in form; `/about/` is the
+indexable page listed in `sitemap.xml`. The redirect is temporary on purpose:
+the answer depends on the cookie. Signed-in visitors get the dashboard as
+before. `onion_spider_onion.conf` and the Docker `frontend/nginx.conf` apply
+the same rule.
+
+`/.well-known/security.txt` is served from the build output; the dotfile
+block in `snippets/block-dotfiles.conf` exempts `.well-known`.
+
 ## Apply
 
 ```bash
