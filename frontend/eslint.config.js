@@ -24,8 +24,8 @@ export default [
     },
   },
   {
-    // Test files run under Vitest (Node + its globals).
-    files: ['**/*.test.js', '**/*.spec.js'],
+    // Test files run under Vitest, build scripts under Node.
+    files: ['**/*.test.js', '**/*.spec.js', 'scripts/**/*.mjs'],
     languageOptions: {
       globals: { ...globals.node },
     },
