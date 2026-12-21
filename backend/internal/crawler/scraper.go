@@ -13,6 +13,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/PuerkitoBio/goquery"
+	"golang.org/x/net/html/charset"
 )
 
 // ScrapeResult holds the cleaned data from an onion page
@@ -46,7 +47,7 @@ func ScrapePage(ctx context.Context, client *http.Client, targetURL string) (*Sc
 
 	result := &ScrapeResult{
 		StatusCode:   resp.StatusCode,
-		ServerHeader: truncateUTF8(resp.Header.Get("Server"), 100),
+		ServerHeader: truncateRunes(cleanText(resp.Header.Get("Server")), maxServerHeaderRunes),
 		FoundOnions:  []string{},
 		Metadata:     "{}",
 		Category:     "unknown",
@@ -59,15 +60,15 @@ func ScrapePage(ctx context.Context, client *http.Client, targetURL string) (*Sc
 	}
 
 	// OOM protection: read at most 1MB (sufficient for any useful page)
-	doc, err := goquery.NewDocumentFromReader(io.LimitReader(resp.Body, 1*1024*1024))
+	doc, err := goquery.NewDocumentFromReader(utf8Body(io.LimitReader(resp.Body, maxPageBytes), contentType))
 	if err != nil {
 		return result, nil
 	}
 
-	result.Title = truncateUTF8(strings.TrimSpace(doc.Find("title").Text()), 512)
+	result.Title = truncateRunes(cleanText(strings.TrimSpace(doc.Find("title").Text())), maxTitleRunes)
 
 	doc.Find("script, style, noscript, iframe").Remove()
-	content := strings.TrimSpace(spaceRegex.ReplaceAllString(doc.Find("body").Text(), " "))
+	content := strings.TrimSpace(spaceRegex.ReplaceAllString(cleanText(doc.Find("body").Text()), " "))
 	const maxContentBytes = 100 * 1024 // 100KB — prevents storing gigantic pages in the DB
 	result.Content = truncateUTF8(content, maxContentBytes)
 
@@ -76,7 +77,7 @@ func ScrapePage(ctx context.Context, client *http.Client, targetURL string) (*Sc
 		name, _ := s.Attr("name")
 		content, _ := s.Attr("content")
 		if name == "description" || name == "keywords" {
-			metaData[name] = truncateUTF8(strings.TrimSpace(content), 1000)
+			metaData[name] = truncateUTF8(cleanText(strings.TrimSpace(content)), 1000)
 		}
 	})
 	// Structured intelligence: crypto addresses, PGP keys and contact emails
@@ -183,13 +184,66 @@ func removeDuplicates(elements []string) []string {
 }
 
 // truncateUTF8 cuts a string to maxBytes bytes without breaking multi-byte UTF-8 sequences.
+// Storage bounds. PostgreSQL enforces the two rune limits as column types
+// (nodes.server_header is VARCHAR(100); production databases that predate the
+// migrations also hold nodes.title as VARCHAR(255)), so a longer value would
+// make the whole crawl result unstorable rather than merely truncated.
+const (
+	maxPageBytes         = 1 << 20
+	maxTitleRunes        = 255
+	maxServerHeaderRunes = 100
+)
+
+// utf8Body converts a response body to UTF-8 using the charset declared in the
+// Content-Type header, a byte-order mark or a <meta charset> in the first
+// kilobyte. Onion services still publish windows-1251, Shift_JIS, GB2312 and
+// Latin-1 pages; read as UTF-8 their text is a byte sequence PostgreSQL refuses
+// to store. An unknown label keeps the raw bytes, which cleanText then repairs.
+func utf8Body(body io.Reader, contentType string) io.Reader {
+	decoded, err := charset.NewReader(body, contentType)
+	if err != nil {
+		return body
+	}
+	return decoded
+}
+
+// cleanText makes scraped text storable: PostgreSQL text and jsonb reject NUL
+// and invalid UTF-8, and either one used to fail the whole row.
+func cleanText(s string) string {
+	if strings.IndexByte(s, 0) >= 0 {
+		s = strings.ReplaceAll(s, "\x00", "")
+	}
+	return strings.ToValidUTF8(s, "\uFFFD")
+}
+
+// truncateUTF8 cuts s to at most maxBytes without splitting a multi-byte rune.
+// It walks back from the cut to the first byte of the rune straddling it and
+// drops that rune whole; a lead byte left on its own is invalid UTF-8.
 func truncateUTF8(s string, maxBytes int) string {
 	if len(s) <= maxBytes {
 		return s
 	}
-	b := s[:maxBytes]
-	for len(b) > 0 && !utf8.RuneStart(b[len(b)-1]) {
-		b = b[:len(b)-1]
+	if maxBytes <= 0 {
+		return ""
 	}
-	return b
+	cut := maxBytes
+	for cut > 0 && !utf8.RuneStart(s[cut]) {
+		cut--
+	}
+	return s[:cut]
+}
+
+// truncateRunes keeps at most maxRunes characters, the unit VARCHAR(n) counts.
+func truncateRunes(s string, maxRunes int) string {
+	if utf8.RuneCountInString(s) <= maxRunes {
+		return s
+	}
+	count := 0
+	for i := range s {
+		if count == maxRunes {
+			return s[:i]
+		}
+		count++
+	}
+	return s
 }
