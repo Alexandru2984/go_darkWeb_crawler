@@ -176,6 +176,12 @@ func (d *deps) handlePrivacyExport(w http.ResponseWriter, r *http.Request) {
 		WriteJSONError(w, http.StatusInternalServerError, "Internal error")
 		return
 	}
+	apiKeys, err := d.cfg.DB.ListAPIKeys(r.Context(), uid)
+	if err != nil {
+		slog.ErrorContext(r.Context(), "export_api_keys_failed", "uid", uid, "err", err)
+		WriteJSONError(w, http.StatusInternalServerError, "Internal error")
+		return
+	}
 	recoveryRemaining, err := d.cfg.DB.CountUnusedRecoveryCodes(uid)
 	if err != nil {
 		slog.ErrorContext(r.Context(), "export_recovery_count_failed", "uid", uid, "err", err)
@@ -247,6 +253,7 @@ func (d *deps) handlePrivacyExport(w http.ResponseWriter, r *http.Request) {
 		{"account", profile},
 		{"privacy_settings", settings},
 		{"sessions", sessions},
+		{"api_keys", apiKeys},
 		{"recovery_codes_unused", recoveryRemaining},
 		{"authentication_history", history},
 		{"watches", watches},

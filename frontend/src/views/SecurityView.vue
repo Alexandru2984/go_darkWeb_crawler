@@ -4,6 +4,7 @@ import { useRouter } from "vue-router";
 import { apiJSON } from "../lib/api.js";
 import { clearSession, session } from "../stores/session.js";
 import PasswordChangeForm from "../components/PasswordChangeForm.vue";
+import ApiKeysPanel from "../components/ApiKeysPanel.vue";
 
 const router = useRouter();
 const totp = ref({
@@ -506,6 +507,8 @@ onMounted(loadAll);
       </ul>
       <p v-else-if="!loading" class="muted">No other active sessions.</p>
     </section>
+
+    <ApiKeysPanel v-if="!recoveryCodes.length" />
   </div>
 </template>
 

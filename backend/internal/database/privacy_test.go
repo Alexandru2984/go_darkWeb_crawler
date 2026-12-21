@@ -1,6 +1,7 @@
 package database
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"testing"
@@ -157,6 +158,9 @@ func TestAccountDeletionRemovesEveryTraceOfTheAccount(t *testing.T) {
 	if err := db.SaveEdge(testURLA, testURLB, 1, doomed); err != nil {
 		t.Fatalf("SaveEdge: %v", err)
 	}
+	if _, err := db.CreateAPIKey(context.Background(), doomed, "script", "read", time.Hour, bytes.Repeat([]byte{7}, 32), "osk_doomed"); err != nil {
+		t.Fatalf("CreateAPIKey: %v", err)
+	}
 	if _, err := db.CreateSession(doomed, "tok-doomed", "Firefox on Linux", time.Now().Add(time.Hour)); err != nil {
 		t.Fatalf("CreateSession: %v", err)
 	}
@@ -212,6 +216,7 @@ func TestAccountDeletionRemovesEveryTraceOfTheAccount(t *testing.T) {
 		{"nodes", `SELECT COUNT(*) FROM nodes WHERE user_id = $1`},
 		{"edges", `SELECT COUNT(*) FROM edges WHERE user_id = $1`},
 		{"sessions", `SELECT COUNT(*) FROM sessions WHERE user_id = $1`},
+		{"api keys", `SELECT COUNT(*) FROM api_keys WHERE user_id = $1`},
 		{"recovery codes", `SELECT COUNT(*) FROM recovery_codes WHERE user_id = $1`},
 	} {
 		var n int

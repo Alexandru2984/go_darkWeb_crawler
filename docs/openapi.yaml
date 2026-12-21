@@ -53,7 +53,32 @@ components:
         Secure, SameSite=Strict.
         Unsafe methods additionally require the X-CSRF-Token header (see the
         API description).
+    personalKey:
+      type: http
+      scheme: bearer
+      bearerFormat: osk_ personal API key
+      description: >
+        Created on the Account security page or with POST /api/auth/api-keys.
+        A key acts as its owner, never with administrator access, and reaches
+        only these routes. Scope read: GET /api/status, /api/nodes, /api/edges,
+        /api/tags, /api/queue, /api/stats/timeline, /api/insights,
+        /api/export and POST /api/node, /api/node/links, /api/search,
+        /api/browse, /api/crawl/bulk/preview. Scope crawl adds POST
+        /api/crawl, /api/recrawl and /api/crawl/bulk. Any other route answers
+        403. Keys expire, and stop working when the owner changes their
+        password or two-factor settings or signs out everywhere.
   schemas:
+    APIKey:
+      type: object
+      properties:
+        id: { type: integer }
+        name: { type: string, maxLength: 60 }
+        prefix: { type: string, description: First 12 characters of the key }
+        scope: { type: string, enum: [read, crawl] }
+        state: { type: string, enum: [active, expired, disabled] }
+        created_at: { type: string }
+        expires_at: { type: string }
+        last_used_at: { type: string }
     NodeLinkList:
       type: array
       maxItems: 50
@@ -445,6 +470,67 @@ paths:
         '200': { description: All sessions revoked, content: { application/json: { schema: { $ref: '#/components/schemas/Message' } } } }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { description: Missing or invalid X-CSRF-Token (cookie-authenticated requests only) }
+
+  /api/auth/api-keys:
+    get:
+      summary: List the caller's personal API keys
+      security: [{ bearerAuth: [] }, { cookieAuth: [] }]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  keys: { type: array, items: { $ref: '#/components/schemas/APIKey' } }
+                  max: { type: integer }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    post:
+      summary: Create a personal API key
+      description: |
+        Requires the current password. The secret is returned once in this
+        response and only its SHA-256 is stored. Shares the 10-per-hour limit
+        of the other password-confirmed actions.
+      security: [{ bearerAuth: [] }, { cookieAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, scope, expires_in_days, password]
+              additionalProperties: false
+              properties:
+                name: { type: string, maxLength: 60 }
+                scope: { type: string, enum: [read, crawl] }
+                expires_in_days: { type: integer, enum: [7, 30, 90, 365] }
+                password: { type: string }
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  key: { $ref: '#/components/schemas/APIKey' }
+                  token: { type: string, pattern: '^osk_[A-Za-z0-9_-]{43}$' }
+        '400': { description: Invalid name, scope or expiry }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { description: Wrong password, or the request used an API key }
+        '409': { description: The account already holds the maximum number of keys }
+        '429': { description: Rate limit exceeded }
+  /api/auth/api-keys/{id}:
+    delete:
+      summary: Delete one of the caller's API keys
+      security: [{ bearerAuth: [] }, { cookieAuth: [] }]
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: integer } }
+      responses:
+        '200': { description: Deleted }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { description: No such key on this account }
 
   /api/auth/sessions:
     get:

@@ -68,6 +68,7 @@ func New(cfg Config) http.Handler {
 	r.Use(SafeLogger())
 	r.Use(middleware.Recoverer)
 	r.Use(JWTMiddleware)
+	r.Use(APIKeyAuth(cfg.DB))
 	// Must sit after JWTMiddleware: it decides whether to enforce based on
 	// whether the credentials came from a cookie.
 	r.Use(CSRFProtect)
@@ -111,6 +112,10 @@ func New(cfg Config) http.Handler {
 
 		// Second-factor management. Outside the admin group on purpose: an
 		// admin who must enrol has to be able to reach these.
+		r.Get("/api/auth/api-keys", d.handleAPIKeys)
+		r.Post("/api/auth/api-keys", d.handleAPIKeyCreate)
+		r.Delete("/api/auth/api-keys/{id}", d.handleAPIKeyDelete)
+
 		r.Get("/api/auth/sessions", d.handleSessions)
 		r.Delete("/api/auth/sessions/{id}", d.handleRevokeSession)
 

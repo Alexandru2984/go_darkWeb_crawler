@@ -40,6 +40,12 @@ func JWTMiddleware(next http.Handler) http.Handler {
 		// set Authorization means it, and honouring the ambient cookie instead
 		// would silently run the request as whoever the browser is logged in
 		// as rather than as the presented token.
+		// Personal API keys are resolved by APIKeyAuth, which needs the
+		// database; they are not JWTs and must not be parsed as one.
+		if _, isKey := bearerAPIKey(r); isKey {
+			next.ServeHTTP(w, r)
+			return
+		}
 		tokenStr, source := "", ""
 		if authHeader := r.Header.Get("Authorization"); strings.HasPrefix(authHeader, "Bearer ") {
 			tokenStr, source = strings.TrimPrefix(authHeader, "Bearer "), authSourceHeader
@@ -126,7 +132,8 @@ func LoadDBRole(db *database.DB, requireAdminMFA bool) func(http.Handler) http.H
 			// are honoured until they expire rather than rejected: the
 			// alternative is signing every user out on deploy to enforce a
 			// capability none of their tokens could have had.
-			if mfaEnabled && claims.SessionID == "" {
+			viaAPIKey := AuthSource(r) == authSourceAPIKey
+			if mfaEnabled && claims.SessionID == "" && !viaAPIKey {
 				clearSessionCookies(w, r)
 				WriteJSONError(w, http.StatusUnauthorized, "Sign in again with two-factor authentication")
 				return
@@ -148,6 +155,12 @@ func LoadDBRole(db *database.DB, requireAdminMFA bool) func(http.Handler) http.H
 				if err := db.TouchSession(claims.SessionID, sessionTouchInterval); err != nil {
 					slog.WarnContext(r.Context(), "session_touch_failed", "err", err)
 				}
+			}
+			// An API key acts as an ordinary account whatever its owner's
+			// role: a long-lived credential in a script must never be able to
+			// read every tenant's data or reach administration.
+			if viaAPIKey {
+				role = "user"
 			}
 			ctx := context.WithValue(r.Context(), dbRoleContextKey, role)
 			ctx = context.WithValue(ctx, dbEmailContextKey, email)
