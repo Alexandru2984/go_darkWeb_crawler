@@ -103,7 +103,7 @@ func (d *deps) handleRegister(w http.ResponseWriter, r *http.Request) {
 
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusCreated)
-	json.NewEncoder(w).Encode(map[string]string{"message": "Account created! Please check your email."})
+	json.NewEncoder(w).Encode(map[string]string{"message": "Account created. Check your email for the confirmation link; it is valid for 24 hours."})
 }
 
 func (d *deps) handleLogin(w http.ResponseWriter, r *http.Request) {
@@ -187,7 +187,7 @@ func (d *deps) handleLogin(w http.ResponseWriter, r *http.Request) {
 
 	if !user.IsVerified {
 		d.logAuthEvent("login_unverified", req.Email, ip)
-		WriteJSONError(w, http.StatusForbidden, "Account is not yet verified")
+		WriteJSONError(w, http.StatusForbidden, "Confirm your email address first. If the link has expired, register again with the same address.")
 		return
 	}
 

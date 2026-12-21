@@ -291,6 +291,12 @@ paths:
   /api/auth/register:
     post:
       summary: Register a new account (disabled unless ALLOW_REGISTRATION=true)
+      description: >-
+        Creates an unconfirmed account and emails a confirmation link valid for
+        24 hours; the account cannot sign in until it is confirmed. An address
+        whose earlier registration was never confirmed and whose link has
+        expired is registered again in place. While a link is still valid, or
+        once the account is confirmed, the address answers 400.
       requestBody:
         required: true
         content:
@@ -359,7 +365,7 @@ paths:
                 properties:
                   error: { type: string }
                   totp_required: { type: boolean }
-        '403': { description: Account not verified }
+        '403': { description: Email address not confirmed yet }
         '429': { $ref: '#/components/responses/TooManyRequests' }
 
   /api/auth/verify:

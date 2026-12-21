@@ -418,6 +418,63 @@ func TestCreateRegisteredUserBootstrapsOnlyOneAdmin(t *testing.T) {
 	}
 }
 
+func TestCreateRegisteredUserReclaimsOnlyExpiredPendingAccounts(t *testing.T) {
+	db := newTestDB(t)
+	const addr = "pending@example.com"
+	if _, err := db.CreateRegisteredUser(addr, "first-hash", "first-token-0123456789", ""); err != nil {
+		t.Fatalf("first registration: %v", err)
+	}
+	// While the first link is valid the address stays taken.
+	if _, err := db.CreateRegisteredUser(addr, "second-hash", "second-token-0123456789", ""); !errors.Is(err, ErrEmailInUse) {
+		t.Fatalf("registration over a valid pending link: err = %v, want ErrEmailInUse", err)
+	}
+
+	var id, version0 int
+	if err := db.Conn.QueryRow(`
+		UPDATE users SET verification_expires_at = CURRENT_TIMESTAMP - INTERVAL '1 minute',
+			reset_token = 'stale', reset_expires_at = CURRENT_TIMESTAMP + INTERVAL '1 hour',
+			totp_secret = 'stale', totp_last_step = 7, role = 'admin'
+		WHERE email = $1 RETURNING id, token_version`, addr).Scan(&id, &version0); err != nil {
+		t.Fatalf("expire pending link: %v", err)
+	}
+	role, err := db.CreateRegisteredUser(addr, "second-hash", "second-token-0123456789", "")
+	if err != nil || role != "user" {
+		t.Fatalf("registration over an expired link: role=%q err=%v, want user", role, err)
+	}
+	var (
+		count, version   int
+		hash, storedRole string
+		reset, totp      sql.NullString
+		step             int64
+	)
+	if err := db.Conn.QueryRow(`SELECT COUNT(*) FROM users WHERE email = $1`, addr).Scan(&count); err != nil || count != 1 {
+		t.Fatalf("rows for address = %d (err %v), want 1", count, err)
+	}
+	if err := db.Conn.QueryRow(`
+		SELECT password_hash, role, token_version, reset_token, totp_secret, totp_last_step
+		FROM users WHERE id = $1`, id).Scan(&hash, &storedRole, &version, &reset, &totp, &step); err != nil {
+		t.Fatalf("read reclaimed account: %v", err)
+	}
+	if hash != "second-hash" || storedRole != "user" || version != version0+1 || reset.Valid || totp.Valid || step != 0 {
+		t.Fatalf("reclaimed account kept earlier state: hash=%q role=%q version=%d->%d reset=%v totp=%v step=%d",
+			hash, storedRole, version0, version, reset.Valid, totp.Valid, step)
+	}
+	if err := db.VerifyUser("first-token-0123456789"); err == nil {
+		t.Fatal("the expired first link confirmed the reclaimed account")
+	}
+	if err := db.VerifyUser("second-token-0123456789"); err != nil {
+		t.Fatalf("new link: %v", err)
+	}
+
+	// A confirmed account is never reclaimed, even with an old expiry on file.
+	if _, err := db.Conn.Exec(`UPDATE users SET verification_expires_at = CURRENT_TIMESTAMP - INTERVAL '1 day' WHERE id = $1`, id); err != nil {
+		t.Fatalf("age confirmed account: %v", err)
+	}
+	if _, err := db.CreateRegisteredUser(addr, "third-hash", "third-token-0123456789", ""); !errors.Is(err, ErrEmailInUse) {
+		t.Fatalf("registration over a confirmed account: err = %v, want ErrEmailInUse", err)
+	}
+}
+
 func TestPasswordReset_Flow(t *testing.T) {
 	db := newTestDB(t)
 	uid := mustUser(t, db, "u@example.com")

@@ -1055,6 +1055,12 @@ func (db *DB) CreateUser(email, passwordHash, role, token string) error {
 // a public-registration account. The advisory transaction lock prevents two
 // differently configured application instances from both observing an empty
 // admin set and creating separate administrators.
+//
+// An address whose account was never confirmed and whose link has expired is
+// registered again in place. Otherwise a mistyped or lost confirmation, or
+// someone registering another person's address, would block that address for
+// good. A pending link that is still valid keeps the address taken, so the
+// person who registered first can still finish within the 24 hours.
 func (db *DB) CreateRegisteredUser(email, passwordHash, token, adminEmail string) (string, error) {
 	email = NormalizeEmail(email)
 	adminEmail = NormalizeEmail(adminEmail)
@@ -1078,6 +1084,30 @@ func (db *DB) CreateRegisteredUser(email, passwordHash, token, adminEmail string
 		if !hasAdmin {
 			role = "admin"
 		}
+	}
+
+	// The reclaimed row starts like a new account: nothing the earlier claimant
+	// set up survives, and token_version moves on so nothing issued to it works.
+	reclaimed, err := tx.Exec(`
+		UPDATE users SET password_hash = $2, role = $3, verification_token = $4,
+			verification_expires_at = CURRENT_TIMESTAMP + INTERVAL '24 hours',
+			created_at = CURRENT_TIMESTAMP, reset_token = NULL, reset_expires_at = NULL,
+			token_version = token_version + 1, totp_secret = NULL, totp_enabled = FALSE,
+			totp_confirmed_at = NULL, totp_last_step = 0,
+			deletion_requested_at = NULL, deletion_scheduled_for = NULL
+		WHERE email = $1 AND NOT is_verified
+		  AND verification_expires_at IS NOT NULL AND verification_expires_at <= CURRENT_TIMESTAMP
+	`, email, passwordHash, role, opaqueTokenHash(token))
+	if err != nil {
+		return "", err
+	}
+	if n, err := reclaimed.RowsAffected(); err != nil {
+		return "", err
+	} else if n == 1 {
+		if err := tx.Commit(); err != nil {
+			return "", err
+		}
+		return role, nil
 	}
 
 	if _, err := tx.Exec(`
