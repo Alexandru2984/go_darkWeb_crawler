@@ -38,6 +38,9 @@ func New(cfg Config) http.Handler {
 		collectionLim:  NewCrawlLimiter(60, time.Minute),
 		bookmarkLim:    NewCrawlLimiter(60, time.Minute),
 		queueLim:       NewCrawlLimiter(60, time.Minute),
+		// Insights runs several aggregates over the whole graph; a page load
+		// needs one call, so a small budget still leaves room for refreshes.
+		insightsLim: NewCrawlLimiter(20, time.Minute),
 
 		// Ten re-authentications an hour is far more than anyone deleting their
 		// own data needs, and far fewer than online password guessing requires.
@@ -168,6 +171,7 @@ func New(cfg Config) http.Handler {
 		r.Post("/api/crawl/bulk/preview", d.handleCrawlPreview)
 
 		r.Get("/api/stats/timeline", d.handleTimeline)
+		r.Get("/api/insights", d.handleInsights)
 		r.Get("/api/export", d.handleExport)
 	})
 

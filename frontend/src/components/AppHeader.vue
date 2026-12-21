@@ -16,6 +16,7 @@ const open = computed({
 
 const links = computed(() => [
   { to: "/", label: "Dashboard" },
+  { to: "/insights", label: "Insights" },
   { to: "/queue", label: "Queue" },
   { to: "/collections", label: "Collections" },
   { to: "/bookmarks", label: "Bookmarks" },

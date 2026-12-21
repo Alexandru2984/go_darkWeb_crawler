@@ -54,6 +54,13 @@ components:
         Unsafe methods additionally require the X-CSRF-Token header (see the
         API description).
   schemas:
+    InsightCounts:
+      type: array
+      items:
+        type: object
+        properties:
+          key: { type: string }
+          count: { type: integer }
     Error:
       type: object
       properties:
@@ -763,6 +770,57 @@ paths:
                       type: object
                       properties: { date: { type: string }, count: { type: integer } }
         '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /api/insights:
+    get:
+      summary: Aggregate figures for the caller's graph
+      description: |
+        One read-only, repeatable-read snapshot of the caller's graph (every
+        graph for an administrator with global access, like /api/status).
+        Returns hostnames and titles of the most-linked sites but never page
+        content. Rate-limited to 20 requests per minute per account.
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  scope: { type: string, enum: [account, all] }
+                  totals:
+                    type: object
+                    properties:
+                      nodes: { type: integer }
+                      hosts: { type: integer }
+                      edges: { type: integer }
+                      reachable: { type: integer, description: Completed crawls answering 2xx or 3xx }
+                      attempted: { type: integer, description: Completed plus failed crawls }
+                  statuses: { $ref: '#/components/schemas/InsightCounts' }
+                  categories: { $ref: '#/components/schemas/InsightCounts' }
+                  http_classes: { $ref: '#/components/schemas/InsightCounts' }
+                  failures: { $ref: '#/components/schemas/InsightCounts' }
+                  freshness: { $ref: '#/components/schemas/InsightCounts' }
+                  servers: { $ref: '#/components/schemas/InsightCounts' }
+                  hubs:
+                    type: array
+                    maxItems: 10
+                    items:
+                      type: object
+                      properties:
+                        host: { type: string }
+                        url: { type: string, description: Root page of the host when crawled, else another page, else empty }
+                        title: { type: string }
+                        inbound: { type: integer, description: Distinct other sites linking to this host }
+                  discoveries:
+                    type: array
+                    description: Exactly 30 zero-filled days, oldest first
+                    items:
+                      type: object
+                      properties: { date: { type: string, format: date }, count: { type: integer } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '429': { description: Rate limit exceeded }
 
   /api/export:
     get:

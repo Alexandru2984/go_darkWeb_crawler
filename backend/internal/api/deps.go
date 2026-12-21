@@ -47,6 +47,7 @@ type deps struct {
 	collectionLim  *CrawlLimiter
 	bookmarkLim    *CrawlLimiter
 	queueLim       *CrawlLimiter
+	insightsLim    *CrawlLimiter
 
 	// sensitiveLim covers the endpoints that re-check the password before
 	// destroying data. They answer whether a password was correct, which makes
