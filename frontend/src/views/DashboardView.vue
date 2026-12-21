@@ -9,6 +9,7 @@ import {
 } from "vue";
 import { apiFetch, apiJSON, readJSON } from "../lib/api.js";
 import { isAdmin } from "../stores/session.js";
+import GettingStarted from "../components/GettingStarted.vue";
 import {
   CATEGORY_COLORS,
   CATEGORY_LABELS,
@@ -300,6 +301,8 @@ onUnmounted(() => {
 
 <template>
   <div class="stack" style="gap: var(--s-5)">
+    <GettingStarted />
+
     <!-- Submit -->
     <section class="card" aria-labelledby="crawl-heading">
       <div class="section-head">
