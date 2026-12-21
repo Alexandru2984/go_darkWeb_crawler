@@ -5,6 +5,7 @@ import (
 	"encoding/csv"
 	"encoding/json"
 	"encoding/xml"
+	"errors"
 	"fmt"
 	"log/slog"
 	"net/http"
@@ -174,7 +175,11 @@ func (d *deps) exportXLSX(w http.ResponseWriter, r *http.Request, uid int, isAdm
 		return nil
 	})
 	if err != nil {
+		// Built in memory like the PDF: fail honestly rather than send a
+		// workbook that silently stops part-way through.
 		slog.ErrorContext(r.Context(), "export_failed", "format", "xlsx", "err", err)
+		WriteJSONError(w, http.StatusInternalServerError, "Error generating XLSX")
+		return
 	}
 	var xlsxBuf bytes.Buffer
 	if err := xf.Write(&xlsxBuf); err != nil {
@@ -186,9 +191,17 @@ func (d *deps) exportXLSX(w http.ResponseWriter, r *http.Request, uid int, isAdm
 	w.Write(xlsxBuf.Bytes())
 }
 
+// errPDFRowCap stops the export query once the PDF is full. Reading every
+// remaining row only to discard it was wasted database work on large graphs.
+var errPDFRowCap = errors.New("pdf row cap reached")
+
 func (d *deps) exportPDF(w http.ResponseWriter, r *http.Request, uid int, isAdmin bool) {
 	const pdfRowCap = 5_000
 	pf := gofpdf.New("L", "mm", "A4", "")
+	// The core PDF fonts are single-byte (cp1252). Without translation every
+	// accented title is printed as mojibake; characters outside cp1252 still
+	// cannot be drawn and are replaced rather than garbled.
+	tr := pf.UnicodeTranslatorFromDescriptor("")
 	pf.AddPage()
 	pf.SetTitle("Onion Spider Export", false)
 	pf.SetFont("Helvetica", "B", 8)
@@ -216,7 +229,7 @@ func (d *deps) exportPDF(w http.ResponseWriter, r *http.Request, uid int, isAdmi
 	}
 	err := d.cfg.DB.ExportNodes(r.Context(), uid, isAdmin, func(n database.Node) error {
 		if pdfRows >= pdfRowCap {
-			return nil
+			return errPDFRowCap
 		}
 		if fillRow {
 			pf.SetFillColor(240, 240, 240)
@@ -224,17 +237,21 @@ func (d *deps) exportPDF(w http.ResponseWriter, r *http.Request, uid int, isAdmi
 			pf.SetFillColor(255, 255, 255)
 		}
 		pf.CellFormat(cols[0].width, 6, strconv.Itoa(n.ID), "1", 0, "R", true, 0, "")
-		pf.CellFormat(cols[1].width, 6, trunc(n.URL, 100), "1", 0, "L", true, 0, "")
-		pf.CellFormat(cols[2].width, 6, trunc(n.Title, 40), "1", 0, "L", true, 0, "")
+		pf.CellFormat(cols[1].width, 6, tr(trunc(n.URL, 100)), "1", 0, "L", true, 0, "")
+		pf.CellFormat(cols[2].width, 6, tr(trunc(n.Title, 40)), "1", 0, "L", true, 0, "")
 		pf.CellFormat(cols[3].width, 6, strconv.Itoa(n.StatusCode), "1", 0, "C", true, 0, "")
-		pf.CellFormat(cols[4].width, 6, n.Category, "1", 0, "L", true, 0, "")
+		pf.CellFormat(cols[4].width, 6, tr(n.Category), "1", 0, "L", true, 0, "")
 		pf.CellFormat(cols[5].width, 6, n.LastCrawledAt, "1", 1, "L", true, 0, "")
 		pdfRows++
 		fillRow = !fillRow
 		return nil
 	})
-	if err != nil {
+	if err != nil && !errors.Is(err, errPDFRowCap) {
+		// The document is assembled in memory, so nothing has been sent yet:
+		// report the failure instead of serving a silently truncated file.
 		slog.ErrorContext(r.Context(), "export_failed", "format", "pdf", "err", err)
+		WriteJSONError(w, http.StatusInternalServerError, "Error generating PDF")
+		return
 	}
 	var pdfBuf bytes.Buffer
 	if err := pf.Output(&pdfBuf); err != nil {
