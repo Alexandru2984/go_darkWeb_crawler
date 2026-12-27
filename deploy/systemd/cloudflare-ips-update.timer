@@ -6,12 +6,13 @@
 # out of date by the time it was checked.
 #
 # Install:
+#   sudo install -o root -g root -m 0755 /home/micu/swift+vapor/scripts/update-cloudflare-ips.sh /usr/local/libexec/update-cloudflare-ips
 #   sudo cp deploy/systemd/cloudflare-ips-update.{service,timer} /etc/systemd/system/
 #   sudo systemctl daemon-reload
 #   sudo systemctl enable --now cloudflare-ips-update.timer
 #
 # Check:  systemctl list-timers cloudflare-ips-update.timer
-#         sudo /home/micu/swift+vapor/scripts/update-cloudflare-ips.sh --check
+#         sudo /usr/local/libexec/update-cloudflare-ips --check
 
 [Unit]
 Description=Weekly Cloudflare IP range refresh for nginx

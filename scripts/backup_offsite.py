@@ -29,7 +29,7 @@ def utc_now():
     return datetime.datetime.now(datetime.timezone.utc).isoformat()
 
 
-def atomic_json(path, value):
+def atomic_json(path, value, mode=0o600):
     path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
     temporary = None
     try:
@@ -37,6 +37,7 @@ def atomic_json(path, value):
             temporary = Path(output.name)
             json.dump(value, output, sort_keys=True)
             output.write("\n")
+            os.fchmod(output.fileno(), mode)
         os.replace(temporary, path)
     finally:
         if temporary is not None:
@@ -150,7 +151,7 @@ def publish(latest_name):
     atomic_json(state / "offsite-success.json", {
         "completed_at": utc_now(), "remote": remote,
         "latest": metadata, "retained_snapshots": len(keep),
-    })
+    }, mode=0o640)
     print(f"backup: offsite verified, {len(keep)} snapshots retained", flush=True)
 
 
@@ -330,7 +331,7 @@ def check_restore():
                 })
             finally:
                 cleanup_container(state)
-            atomic_json(state / "restore-success.json", result)
+            atomic_json(state / "restore-success.json", result, mode=0o640)
             print("backup: remote archive restored and schema validated in isolation", flush=True)
 
 
