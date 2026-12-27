@@ -25,7 +25,7 @@ Wants=network-online.target
 
 [Service]
 Type=oneshot
-ExecStart=/home/micu/swift+vapor/scripts/update-cloudflare-ips.sh
+ExecStart=/usr/local/libexec/update-cloudflare-ips
 # Runs as root: the script installs root-owned files into /etc/nginx and reloads
 # nginx. Its internal sudo calls are no-ops under root.
 User=root

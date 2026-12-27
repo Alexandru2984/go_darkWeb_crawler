@@ -77,6 +77,7 @@ limiting and login lockout apply to the edge rather than the client and
 unrelated users share a single bucket.
 
 ```bash
+sudo install -o root -g root -m 0755 /home/micu/swift+vapor/scripts/update-cloudflare-ips.sh /usr/local/libexec/update-cloudflare-ips
 systemctl list-timers cloudflare-ips-update.timer      # when it next runs
-sudo /home/micu/swift+vapor/scripts/update-cloudflare-ips.sh --check   # is it stale now?
+sudo /usr/local/libexec/update-cloudflare-ips --check   # is it stale now?
 ```

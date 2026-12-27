@@ -4,15 +4,14 @@ After=network.target onion-spider.service
 
 [Service]
 Type=simple
-User=micu
-Group=micu
+User=svc-onion-metrics
+Group=svc-onion-metrics
 WorkingDirectory=/
-ExecStart=/usr/bin/python3 /home/micu/go/scripts/monitoring_exporter.py
+ExecStart=/usr/bin/python3 /usr/local/libexec/onion-spider-monitoring-exporter.py
 LoadCredential=metrics-token:/etc/onion-spider/monitoring/metrics-token
 Restart=on-failure
 RestartSec=5
-ProtectHome=tmpfs
-BindReadOnlyPaths=/home/micu/go/scripts/monitoring_exporter.py
+ProtectHome=yes
 ProtectSystem=strict
 ReadOnlyPaths=/var/lib/onion-spider-backup
 # The service account has Docker access for backup drills. This collector only
