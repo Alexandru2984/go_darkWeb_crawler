@@ -93,11 +93,15 @@ docker run --rm --network none --read-only --user 65534:1001 --cap-drop ALL \
 if ! getent passwd svc-onion-metrics >/dev/null; then
     useradd --system --user-group --no-create-home --home-dir /nonexistent --shell /usr/sbin/nologin svc-onion-metrics
 fi
-install -d -o micu -g svc-onion-metrics -m 2750 /var/lib/onion-spider-backup
+# The backup units own this directory and reset its owner and mode on every start,
+# so the exporter gets an ACL that matches their StateDirectoryMode, not a group.
+install -d -o micu -g micu -m 0750 /var/lib/onion-spider-backup
+setfacl -m u:svc-onion-metrics:rx,d:u:svc-onion-metrics:r /var/lib/onion-spider-backup
 for status in offsite-success.json restore-success.json; do
     if [[ -f /var/lib/onion-spider-backup/$status ]]; then
-        chgrp svc-onion-metrics "/var/lib/onion-spider-backup/$status"
+        chown micu:micu "/var/lib/onion-spider-backup/$status"
         chmod 0640 "/var/lib/onion-spider-backup/$status"
+        setfacl -m u:svc-onion-metrics:r "/var/lib/onion-spider-backup/$status"
     fi
 done
 install -o root -g root -m 0755 "$REPO/scripts/monitoring_exporter.py" /usr/local/libexec/onion-spider-monitoring-exporter.py

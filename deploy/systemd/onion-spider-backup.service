@@ -25,7 +25,7 @@ ExecStart=/home/micu/go/scripts/backup.sh
 
 EnvironmentFile=-/etc/onion-spider/backup.env
 StateDirectory=onion-spider-backup
-StateDirectoryMode=0700
+StateDirectoryMode=0750
 TimeoutStartSec=45min
 
 LoadCredential=backup-passphrase:/etc/onion-spider/backup.passphrase

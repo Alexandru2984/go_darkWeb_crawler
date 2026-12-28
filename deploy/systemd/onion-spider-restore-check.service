@@ -12,7 +12,7 @@ WorkingDirectory=/home/micu/go
 EnvironmentFile=/etc/onion-spider/backup.env
 LoadCredential=backup-passphrase:/etc/onion-spider/backup.passphrase
 StateDirectory=onion-spider-backup
-StateDirectoryMode=0700
+StateDirectoryMode=0750
 ExecStart=/usr/bin/python3 /home/micu/go/scripts/backup_offsite.py restore-check
 # Docker containers are owned by the daemon. Clean the labelled drill
 # container even if this service was interrupted or timed out.
