@@ -33,6 +33,12 @@ func lockSharedTestDatabase(t *testing.T, conn *sql.DB) {
 	if err != nil {
 		t.Fatalf("checkout lock connection: %v", err)
 	}
+	// The tests empty this database, so a wrong TEST_DATABASE_URL must not get further.
+	var name string
+	if err := lockConn.QueryRowContext(lockCtx, `SELECT current_database()`).Scan(&name); err != nil || !strings.Contains(name, "test") {
+		lockConn.Close()
+		t.Fatalf("refusing to use database %q: its name does not contain \"test\" (%v)", name, err)
+	}
 	if _, err := lockConn.ExecContext(lockCtx, `SELECT pg_advisory_lock($1)`, testDBAdvisoryLock); err != nil {
 		lockConn.Close()
 		t.Fatalf("acquire test-db advisory lock: %v", err)
