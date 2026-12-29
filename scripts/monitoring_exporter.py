@@ -96,8 +96,7 @@ def collect_metrics():
     try:
         # This destination is fixed. Collector requests never follow redirects.
         request = urllib.request.Request("http://127.0.0.1:8900/readyz")
-        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), NoRedirect())
-        with opener.open(request, timeout=3) as response:
+        with READINESS_CLIENT.open(request, timeout=3) as response:
             ready = response.status == 200 and response.read(16) == b"ready"
     except (OSError, urllib.error.URLError):
         ready = False
@@ -114,6 +113,11 @@ def collect_metrics():
 class NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, request, file, code, message, headers, new_url):
         return None
+
+
+# Built once. Each opener loads the system CA certificates, and a new one per scrape
+# grew the process past its memory limit.
+READINESS_CLIENT = urllib.request.build_opener(urllib.request.ProxyHandler({}), NoRedirect())
 
 
 class MetricsHandler(BaseHTTPRequestHandler):
